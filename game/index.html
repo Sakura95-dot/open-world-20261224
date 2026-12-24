@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Fogharbor Expedition — 雾港远征</title>
+<style>body{margin:0;background:#0b1622;color:#e8f0f2;font-family:Georgia,serif;overflow:hidden}canvas{display:block;margin:auto}#hud{position:fixed;inset:0;pointer-events:none}#quest{position:absolute;top:14px;left:16px;background:rgba(8,20,32,.82);border:1px solid #c9a45c;border-radius:10px;padding:10px 14px;max-width:340px}#quest b{color:#ffd98a}#map{position:absolute;top:14px;right:16px;border:2px solid #c9a45c;border-radius:10px;background:#10283c}#dlg{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(8,20,32,.92);border:1px solid #c9a45c;border-radius:12px;padding:12px 20px;display:none;max-width:560px;text-align:center}#bar{position:absolute;bottom:14px;left:16px;background:rgba(8,20,32,.8);padding:8px 12px;border-radius:8px;font-size:14px}</style></head>
+<body><canvas id="c" width="1280" height="800"></canvas>
+<div id="hud"><div id="quest"></div><canvas id="map" width="190" height="150"></canvas><div id="dlg"></div><div id="bar">WASD move · E interact · Shift run · M map zoom · F boat/bike</div></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),mm=document.getElementById('map').getContext('2d');
+const W=3200,H=2400;let t=0,day=.35,weather=0,zoom=1;
+const P={x:520,y:1500,dir:1,mode:'walk',speed:3.2};
+const places=[['Fogharbor Town',520,1500],['Lighthouse Point',420,420],['Mirror Lake',1900,1500],['Pine Summit',2500,520],['Old Windmill',1400,900],['Star Observatory',2750,1700],['Ferry Dock',1050,1750]];
+const houses=[];for(let i=0;i<26;i++)houses.push({x:300+(i%6)*95,y:1320+Math.floor(i/6)*95,c:['#e8d8b0','#d9a06b','#b7c9d6','#e6b8a2'][i%4]});
+const trees=[];for(let i=0;i<220;i++)trees.push({x:(i*173)%W,y:(i*271)%H,s:.7+(i%5)*.15});
+const npcs=[{n:'Postmaster Mara',x:560,y:1460,q:0},{n:'Keeper Eli',x:460,y:470,q:1},{n:'Astronomer June',x:2720,y:1660,q:2}];
+const shards=[{x:2500,y:520,got:0},{x:1400,y:860,got:0},{x:1900,y:1500,got:0}];
+let quest=0,stage=0,dialog='',lighthouse=false,stars=0;
+const quests=[['A Letter for the Keeper','Take Mara\'s letter to Lighthouse Point (north-west).'],['Light the Fogharbor Beacon','Find 3 oil cans around town, then light the lighthouse.'],['Fragments of the Star Chart','Collect 3 star shards: summit, windmill, lake.']];
+const oils=[{x:700,y:1400,got:0},{x:1050,y:1750,got:0},{x:380,y:1650,got:0}];
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='m')zoom=zoom===1?1.6:1;if(e.key.toLowerCase()==='f')P.mode=P.mode==='walk'?'bike':'walk'});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+function near(a,d=70){return Math.hypot(P.x-a.x,P.y-a.y)<d}
+function interact(){
+ if(quest===0&&stage===0&&near(npcs[0])){stage=1;dialog='Mara: "Take this letter to Keeper Eli at the lighthouse, before the fog rolls in."'}
+ else if(quest===0&&stage===1&&near(npcs[1])){quest=1;stage=0;dialog='Eli: "Thank you. Now — the beacon is dark. Bring me 3 oil cans."'}
+ else if(quest===1){let o=oils.find(o=>!o.got&&near(o));if(o){o.got=1;dialog='Oil can collected ('+oils.filter(v=>v.got).length+'/3)';if(oils.every(v=>v.got)){lighthouse=true;quest=2;dialog='The beacon blazes across Fogharbor! June at the observatory needs you.'}}}
+ else if(quest===2){let s=shards.find(s=>!s.got&&near(s,80));if(s){s.got=1;stars++;dialog='Star shard '+stars+'/3 — it hums with old light.';if(stars===3)dialog='✦ The Star Chart is whole. Fogharbor Expedition complete! ✦'}}
+ document.getElementById('dlg').style.display=dialog?'block':'none';document.getElementById('dlg').textContent=dialog;
+}
+function water(px,py){return (px>1500&&px<2350&&py>1250&&py<1850)||py>2050}
+function step(){
+ t++;day=(day+0.00035)%1;if(t%1800===0)weather=(weather+1)%3;
+ let sp=P.speed*(P.mode==='bike'?2.1:1)*(keys.shift?1.6:1),dx=(keys.d?1:0)-(keys.a?1:0),dy=(keys.s?1:0)-(keys.w?1:0);
+ let nx=P.x+dx*sp,ny=P.y+dy*sp;
+ if(water(nx,ny)){P.mode='boat';P.x=nx;P.y=ny}else{if(P.mode==='boat')P.mode='walk';P.x=Math.max(40,Math.min(W-40,nx));P.y=Math.max(40,Math.min(H-40,ny))}
+ if(dx)P.dir=dx;draw();requestAnimationFrame(step);
+}
+function draw(){
+ let camX=Math.max(0,Math.min(W-1280,P.x-640)),camY=Math.max(0,Math.min(H-800,P.y-400));
+ let night=Math.max(0,Math.sin(day*Math.PI*2-Math.PI/2))*.55;
+ x.fillStyle='#7fae6a';x.fillRect(0,0,1280,800);
+ x.fillStyle='#5d8f52';for(let i=0;i<40;i++)x.fillRect((i*317-camX%317+1280)%1280,(i*211-camY%211+800)%800,180,90);
+ // lake & sea
+ x.fillStyle='#3d7ea6';x.beginPath();x.ellipse(1925-camX,1550-camY,430,300,0,0,7);x.fill();
+ x.fillRect(0,2050-camY,1280,800);
+ x.strokeStyle='rgba(255,255,255,.35)';for(let i=0;i<24;i++){x.beginPath();x.moveTo((i*149+t)%1280,2100-camY+(i*37)%220);x.lineTo((i*149+t)%1280+46,2100-camY+(i*37)%220);x.stroke()}
+ // paths
+ x.strokeStyle='#d8c493';x.lineWidth=26;x.beginPath();x.moveTo(520-camX,1500-camY);x.quadraticCurveTo(700-camX,900-camY,430-camX,450-camY);x.moveTo(520-camX,1500-camY);x.quadraticCurveTo(1500-camX,1100-camY,2500-camX,540-camY);x.moveTo(1400-camX,900-camY);x.lineTo(2750-camX,1680-camY);x.stroke();
+ // mountain
+ x.fillStyle='#8a93a3';x.beginPath();x.moveTo(2250-camX,760-camY);x.lineTo(2500-camX,330-camY);x.lineTo(2780-camX,760-camY);x.fill();
+ x.fillStyle='#fff';x.beginPath();x.moveTo(2415-camX,470-camY);x.lineTo(2500-camX,330-camY);x.lineTo(2590-camX,470-camY);x.fill();
+ trees.forEach(tr=>{let sx=tr.x-camX,sy=tr.y-camY;if(sx<-40||sy<-40||sx>1320||sy>840||water(tr.x,tr.y))return;x.fillStyle='#5a4028';x.fillRect(sx-3,sy,6,16*tr.s);x.fillStyle='#2e6b3e';x.beginPath();x.moveTo(sx,sy-42*tr.s);x.lineTo(sx-18*tr.s,sy+4);x.lineTo(sx+18*tr.s,sy+4);x.fill()});
+ houses.forEach(h=>{let sx=h.x-camX,sy=h.y-camY;x.fillStyle=h.c;x.fillRect(sx,sy,62,48);x.fillStyle='#a34a3a';x.beginPath();x.moveTo(sx-6,sy);x.lineTo(sx+31,sy-28);x.lineTo(sx+68,sy);x.fill();x.fillStyle='#ffe9a8';x.fillRect(sx+10,sy+16,12,14);x.fillRect(sx+40,sy+16,12,14)});
+ // lighthouse
+ let lx=420-camX,ly=420-camY;x.fillStyle='#f2ede2';x.fillRect(lx-24,ly-150,48,150);x.fillStyle='#c0392b';x.fillRect(lx-24,ly-118,48,26);x.fillRect(lx-24,ly-62,48,26);x.fillStyle=lighthouse?'#ffe27a':'#556';x.beginPath();x.arc(lx,ly-162,17,0,7);x.fill();
+ if(lighthouse){let g=x.createRadialGradient(lx,ly-162,10,lx,ly-162,520);g.addColorStop(0,'rgba(255,226,122,.55)');g.addColorStop(1,'rgba(255,226,122,0)');x.fillStyle=g;x.beginPath();x.arc(lx,ly-162,520,0,7);x.fill()}
+ // windmill & observatory
+ let wx=1400-camX,wy=900-camY;x.fillStyle='#e8dcc0';x.fillRect(wx-22,wy-90,44,90);x.strokeStyle='#fff';x.lineWidth=7;for(let i=0;i<4;i++){let a=t*.01+i*Math.PI/2;x.beginPath();x.moveTo(wx,wy-96);x.lineTo(wx+Math.cos(a)*58,wy-96+Math.sin(a)*58);x.stroke()}
+ let ox=2750-camX,oy=1700-camY;x.fillStyle='#cfd8e3';x.beginPath();x.arc(ox,oy-30,52,Math.PI,0);x.fill();x.fillRect(ox-52,oy-30,104,52);
+ // items & npcs
+ oils.concat(shards).forEach((o,i)=>{if(o.got)return;let sx=o.x-camX,sy=o.y-camY+Math.sin(t*.06+i)*5;x.fillStyle=i<3?'#e67e22':'#ffe27a';x.beginPath();x.arc(sx,sy,13,0,7);x.fill();x.fillStyle='#123';x.font='bold 15px Georgia';x.fillText(i<3?'🛢':'✦',sx-8,sy+5)});
+ npcs.forEach(n=>{let sx=n.x-camX,sy=n.y-camY;x.fillStyle='#31517a';x.beginPath();x.arc(sx,sy-18,11,0,7);x.fill();x.fillRect(sx-9,sy-8,18,26);x.fillStyle='#fff';x.font='13px Georgia';x.fillText(n.n,sx-42,sy-38);x.fillStyle='#ffd98a';x.font='bold 20px Georgia';x.fillText('!',sx-3,sy-52)});
+ places.forEach(p=>{x.fillStyle='rgba(255,255,255,.92)';x.font='italic 17px Georgia';x.fillText(p[0],p[1]-camX-50,p[2]-camY-70)});
+ // player / boat / bike
+ let px=P.x-camX,py=P.y-camY;
+ if(P.mode==='boat'){x.fillStyle='#8a5a33';x.beginPath();x.moveTo(px-34,py+8);x.lineTo(px+34,py+8);x.lineTo(px+20,py+24);x.lineTo(px-20,py+24);x.fill();x.fillStyle='#fff';x.beginPath();x.moveTo(px,py-46);x.lineTo(px,py+6);x.lineTo(px+26*P.dir,py+6);x.fill()}
+ else{x.fillStyle='#c0392b';x.beginPath();x.arc(px,py-20,12,0,7);x.fill();x.fillStyle='#f5c99b';x.beginPath();x.arc(px,py-24,8,0,7);x.fill();x.fillStyle='#274b73';x.fillRect(px-9,py-12,18,26);if(P.mode==='bike'){x.strokeStyle='#222';x.lineWidth=4;x.beginPath();x.arc(px-16,py+18,11,0,7);x.arc(px+16,py+18,11,0,7);x.stroke()}}
+ // fog + night + weather
+ x.fillStyle=`rgba(10,18,48,${night})`;x.fillRect(0,0,1280,800);
+ x.fillStyle='rgba(230,238,242,.13)';for(let i=0;i<7;i++)x.fillRect(((i*331+t*.4)%1500)-150,90+i*105,430,44);
+ if(weather===1){x.strokeStyle='rgba(180,210,255,.6)';for(let i=0;i<90;i++){let rx=(i*97+t*9)%1280,ry=(i*61+t*13)%800;x.beginPath();x.moveTo(rx,ry);x.lineTo(rx-5,ry+15);x.stroke()}}
+ document.getElementById('quest').innerHTML='<b>Quest '+(quest+1)+'/3 — '+quests[quest][0]+'</b><br>'+quests[quest][1]+'<br><small>'+(day<.5?'☀ Day':'☾ Night')+' · '+['Clear','Rain','Fog'][weather]+' · '+P.mode+'</small>';
+ // minimap
+ mm.fillStyle='#7fae6a';mm.fillRect(0,0,190,150);mm.fillStyle='#3d7ea6';mm.beginPath();mm.ellipse(114,97,26,19,0,0,7);mm.fill();mm.fillRect(0,128,190,22);
+ places.forEach(p=>{mm.fillStyle='#fff';mm.fillRect(p[1]/W*190-2,p[2]/H*150-2,4,4)});
+ let target=quest===0?(stage===0?npcs[0]:npcs[1]):quest===1?(oils.find(o=>!o.got)||npcs[1]):(shards.find(s=>!s.got)||npcs[2]);
+ mm.fillStyle='#ffd700';mm.beginPath();mm.arc(target.x/W*190,target.y/H*150,5+Math.sin(t*.1)*1.5,0,7);mm.fill();
+ mm.fillStyle='#e33';mm.beginPath();mm.arc(P.x/W*190,P.y/H*150,4,0,7);mm.fill();
+}
+const demo=new URLSearchParams(location.search).get('demo');
+if(demo==='town'){P.x=560;P.y=1460;interact()}
+if(demo==='lighthouse'){P.x=500;P.y=520;quest=1;lighthouse=true;day=.78}
+if(demo==='boat'){P.x=1925;P.y=1550;P.mode='boat';quest=2}
+if(demo==='night'){P.x=620;P.y=620;quest=2;lighthouse=true;day=.82;stars=2}
+window.__game={P,get quest(){return quest},interact,places,quests};
+step();
+</script></body></html>
