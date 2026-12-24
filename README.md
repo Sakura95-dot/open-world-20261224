@@ -1,8 +1,8 @@
 # open-world-20261224
 
-[![make.fun](https://img.shields.io/badge/make.fun-open--world-blue)](https://make.fun/bounty/best-open-world-game-20261224-0000)
-[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![play](https://img.shields.io/badge/play-game%2Findex.html-orange)](game/index.html)
+[![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![rank](https://make.fun/badge/best-open-world-game-20261224-0000/Sakura95-dot/open-world-20261224/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/Sakura95-dot/open-world-20261224/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 
 **Fogharbor Expedition — 雾港远征**: a top-down open-world exploration game in one static HTML file.
 Explore a 3200×2400 harbor world: Fogharbor Town, Lighthouse Point, Mirror Lake, Pine Summit,
